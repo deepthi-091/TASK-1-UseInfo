@@ -1,15 +1,18 @@
-// components/UserCard.js
+// components/UserCard.tsx
 // Reusable card that displays one user's info plus Edit / Delete actions.
-// Props:
-//   user      — the user object { id, name, role, email, phone }
-//   onEdit    — callback(user) called when Edit is pressed
-//   onDelete  — callback(userId) called after the user confirms deletion
 
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { User } from '../data/users';
 
-// Accent colour per role — falls back to grey for any unlisted role
-const ROLE_COLORS = {
+interface UserCardProps {
+  user: User;
+  onEdit: (user: User) => void;
+  onDelete: (userId: string) => void;
+}
+
+// Accent colour per role — Record<string, string> allows any role as key
+const ROLE_COLORS: Record<string, string> = {
   'Frontend Developer': '#4A90D9',
   'Backend Engineer':   '#7B68EE',
   'Product Manager':    '#F5A623',
@@ -19,20 +22,20 @@ const ROLE_COLORS = {
   default:              '#888888',
 };
 
-const UserCard = ({ user, onEdit, onDelete }) => {
-  const roleColor = ROLE_COLORS[user.role] ?? ROLE_COLORS.default;
+const UserCard: React.FC<UserCardProps> = ({ user, onEdit, onDelete }) => {
+  const roleColor: string = ROLE_COLORS[user.role] ?? ROLE_COLORS['default'];
 
   // Derive two-letter initials from the full name
-  const getInitials = (name) =>
+  const getInitials = (name: string): string =>
     name
       .split(' ')
-      .map((w) => w[0])
+      .map((w: string) => w[0])
       .join('')
       .toUpperCase()
       .slice(0, 2);
 
-  // Show native confirmation alert before deleting (DELETE — destructive action)
-  const handleDelete = () => {
+  // Show native confirmation alert before deleting
+  const handleDelete = (): void => {
     Alert.alert(
       'Delete User',
       `Are you sure you want to remove ${user.name}?`,
@@ -49,16 +52,15 @@ const UserCard = ({ user, onEdit, onDelete }) => {
 
   return (
     <View style={styles.card}>
-      {/* ── Coloured avatar circle with initials ── */}
+      {/* Coloured avatar circle with initials */}
       <View style={[styles.avatar, { backgroundColor: roleColor }]}>
         <Text style={styles.avatarText}>{getInitials(user.name)}</Text>
       </View>
 
-      {/* ── User details ── */}
+      {/* User details */}
       <View style={styles.info}>
         <Text style={styles.name}>{user.name}</Text>
 
-        {/* Soft-tinted role badge */}
         <View style={[styles.roleBadge, { backgroundColor: roleColor + '22' }]}>
           <Text style={[styles.roleText, { color: roleColor }]}>{user.role}</Text>
         </View>
@@ -67,7 +69,7 @@ const UserCard = ({ user, onEdit, onDelete }) => {
         <Text style={styles.phone}>{user.phone}</Text>
       </View>
 
-      {/* ── Action buttons ── */}
+      {/* Action buttons */}
       <View style={styles.actions}>
         <TouchableOpacity style={styles.editBtn} onPress={() => onEdit(user)}>
           <Text style={styles.editBtnText}>Edit</Text>
@@ -90,12 +92,10 @@ const styles = StyleSheet.create({
     marginVertical: 7,
     flexDirection: 'row',
     alignItems: 'center',
-    // iOS shadow
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.07,
     shadowRadius: 8,
-    // Android shadow
     elevation: 3,
     borderWidth: 1,
     borderColor: '#F0F2F5',
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
   },
   info: {
     flex: 1,
-    minWidth: 0, // allow text truncation
+    minWidth: 0,
   },
   name: {
     fontSize: 16,

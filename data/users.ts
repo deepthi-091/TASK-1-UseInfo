@@ -1,8 +1,15 @@
-// data/users.js
-// Central data store — seed data loaded into useState on app start.
-// Each user object follows the shape: { id, name, role, email, phone }
+// data/users.ts
+// Defines the User type and exports the seed data array.
 
-export const initialUsers = [
+export interface User {
+  id: string;
+  name: string;
+  role: string;
+  email: string;
+  phone: string;
+}
+
+export const initialUsers: User[] = [
   {
     id: '1',
     name: 'Sarah Johnson',

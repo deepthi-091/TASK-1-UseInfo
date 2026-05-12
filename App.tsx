@@ -1,4 +1,4 @@
-// App.js
+// App.tsx
 // Root component — owns all user state and wires up CRUD operations.
 
 import React, { useState } from 'react';
@@ -10,39 +10,31 @@ import {
   StyleSheet,
   StatusBar,
 } from 'react-native';
-
-// FIX: Use SafeAreaView from react-native-safe-area-context (not react-native).
-// The built-in SafeAreaView is deprecated and does NOT handle Android punch-hole
-// cameras or notches correctly. SafeAreaProvider + SafeAreaView from the context
-// library reads the actual insets from the OS and pads content accordingly.
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import { initialUsers } from './data/users';
+import { initialUsers, User } from './data/users';
+import { UserFormData } from './components/UserForm';
 import UserCard from './components/UserCard';
 import UserForm from './components/UserForm';
 
-export default function App() {
+export default function App(): React.JSX.Element {
   // ─────────────────────────────────────────
   //  STATE
   // ─────────────────────────────────────────
 
-  // The live list of users — initialised from seed data
-  const [users, setUsers] = useState(initialUsers);
+  const [users, setUsers] = useState<User[]>(initialUsers);
+  const [isFormVisible, setFormVisible] = useState<boolean>(false);
 
-  // Controls modal visibility
-  const [isFormVisible, setFormVisible] = useState(false);
-
-  // null  → form is in CREATE mode
-  // user  → form is in EDIT mode (pre-filled with this user's data)
-  const [editingUser, setEditingUser] = useState(null);
+  // null = CREATE mode  |  User object = EDIT mode
+  const [editingUser, setEditingUser] = useState<User | null>(null);
 
   // ─────────────────────────────────────────
   //  CRUD HANDLERS
   // ─────────────────────────────────────────
 
-  // CREATE — append a new user with a unique timestamp-based ID
-  const handleAddUser = (formData) => {
-    const newUser = {
+  // CREATE — append a new user with a timestamp-based id
+  const handleAddUser = (formData: UserFormData): void => {
+    const newUser: User = {
       id: Date.now().toString(),
       ...formData,
     };
@@ -50,16 +42,16 @@ export default function App() {
     closeForm();
   };
 
-  // UPDATE — replace the edited user inside the array (immutably)
-  const handleUpdateUser = (formData) => {
+  // UPDATE — replace the matching user immutably
+  const handleUpdateUser = (formData: UserFormData): void => {
     setUsers((prev) =>
-      prev.map((u) => (u.id === editingUser.id ? { ...u, ...formData } : u))
+      prev.map((u) => (u.id === editingUser!.id ? { ...u, ...formData } : u))
     );
     closeForm();
   };
 
-  // DELETE — filter out the user with the given ID
-  const handleDeleteUser = (userId) => {
+  // DELETE — filter out the user with the given id
+  const handleDeleteUser = (userId: string): void => {
     setUsers((prev) => prev.filter((u) => u.id !== userId));
   };
 
@@ -67,23 +59,22 @@ export default function App() {
   //  FORM ORCHESTRATION
   // ─────────────────────────────────────────
 
-  const openAddForm = () => {
+  const openAddForm = (): void => {
     setEditingUser(null);
     setFormVisible(true);
   };
 
-  const openEditForm = (user) => {
+  const openEditForm = (user: User): void => {
     setEditingUser(user);
     setFormVisible(true);
   };
 
-  const closeForm = () => {
+  const closeForm = (): void => {
     setEditingUser(null);
     setFormVisible(false);
   };
 
-  // Routes to CREATE or UPDATE based on whether we are editing
-  const handleFormSubmit = (formData) => {
+  const handleFormSubmit = (formData: UserFormData): void => {
     if (editingUser) {
       handleUpdateUser(formData);
     } else {
@@ -96,12 +87,11 @@ export default function App() {
   // ─────────────────────────────────────────
 
   return (
-    // SafeAreaProvider must wrap the app so SafeAreaView can read device insets
     <SafeAreaProvider>
       <SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
         <StatusBar barStyle="dark-content" backgroundColor="#F7F9FC" translucent={false} />
 
-        {/* ── Header bar ── */}
+        {/* Header */}
         <View style={styles.header}>
           <View>
             <Text style={styles.headerTitle}>Team Directory</Text>
@@ -115,7 +105,7 @@ export default function App() {
           </TouchableOpacity>
         </View>
 
-        {/* ── Scrollable user list (READ) ── */}
+        {/* Scrollable user list — READ */}
         <ScrollView
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
@@ -128,7 +118,7 @@ export default function App() {
               <Text style={styles.emptyHint}>Tap "+ Add User" to get started</Text>
             </View>
           ) : (
-            users.map((user) => (
+            users.map((user: User) => (
               <UserCard
                 key={user.id}
                 user={user}
@@ -139,7 +129,7 @@ export default function App() {
           )}
         </ScrollView>
 
-        {/* ── Add / Edit modal form (CREATE & UPDATE) ── */}
+        {/* Add / Edit modal — CREATE & UPDATE */}
         <UserForm
           visible={isFormVisible}
           onClose={closeForm}

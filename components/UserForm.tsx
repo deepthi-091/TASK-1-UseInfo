@@ -1,10 +1,5 @@
-// components/UserForm.js
-// Bottom-sheet modal form used for both CREATE and UPDATE operations.
-// Props:
-//   visible      — boolean controlling modal visibility
-//   onClose      — callback fired when the form is dismissed
-//   onSubmit     — callback(formData) fired on valid submission
-//   editingUser  — user object when editing, null when creating
+// components/UserForm.tsx
+// Bottom-sheet modal form for both CREATE and UPDATE operations.
 
 import React, { useState, useEffect } from 'react';
 import {
@@ -18,13 +13,24 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { User } from '../data/users';
 
-const EMPTY_FORM = { name: '', role: '', email: '', phone: '' };
+// Form data excludes `id` — the id is generated on CREATE, preserved on UPDATE
+export type UserFormData = Omit<User, 'id'>;
+
+interface UserFormProps {
+  visible: boolean;
+  onClose: () => void;
+  onSubmit: (data: UserFormData) => void;
+  editingUser: User | null;
+}
+
+const EMPTY_FORM: UserFormData = { name: '', role: '', email: '', phone: '' };
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const UserForm = ({ visible, onClose, onSubmit, editingUser }) => {
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [errors, setErrors] = useState({});
+const UserForm: React.FC<UserFormProps> = ({ visible, onClose, onSubmit, editingUser }) => {
+  const [form, setForm] = useState<UserFormData>(EMPTY_FORM);
+  const [errors, setErrors] = useState<Partial<UserFormData>>({});
 
   // Pre-fill for EDIT, blank for CREATE
   useEffect(() => {
@@ -37,15 +43,15 @@ const UserForm = ({ visible, onClose, onSubmit, editingUser }) => {
     setErrors({});
   }, [editingUser, visible]);
 
-  const handleChange = (field, value) => {
+  const handleChange = (field: keyof UserFormData, value: string): void => {
     setForm((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: null }));
+      setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
   };
 
-  const validate = () => {
-    const e = {};
+  const validate = (): Partial<UserFormData> => {
+    const e: Partial<UserFormData> = {};
     if (!form.name.trim())  e.name  = 'Name is required';
     if (!form.role.trim())  e.role  = 'Role is required';
     if (!form.email.trim()) {
@@ -57,7 +63,7 @@ const UserForm = ({ visible, onClose, onSubmit, editingUser }) => {
     return e;
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = (): void => {
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -68,7 +74,7 @@ const UserForm = ({ visible, onClose, onSubmit, editingUser }) => {
     setErrors({});
   };
 
-  const handleClose = () => {
+  const handleClose = (): void => {
     setForm(EMPTY_FORM);
     setErrors({});
     onClose();
@@ -79,32 +85,30 @@ const UserForm = ({ visible, onClose, onSubmit, editingUser }) => {
       visible={visible}
       animationType="slide"
       transparent={true}
-      statusBarTranslucent={true}   // ← Android: modal covers status bar area properly
+      statusBarTranslucent={true}
       onRequestClose={handleClose}
     >
       {/*
-        FIX: The outer wrapper MUST be a plain View with flex:1, NOT KeyboardAvoidingView.
-        On Android, KeyboardAvoidingView as the direct child of a transparent Modal
-        collapses to zero height — the sheet never appears.
-        Solution: View handles the full-screen dim overlay; KeyboardAvoidingView
-        wraps only the sheet content at the bottom.
+        Outer wrapper is a plain View — NOT KeyboardAvoidingView.
+        On Android, KeyboardAvoidingView as the direct child of a transparent
+        Modal collapses to 0 height and the sheet never appears.
       */}
       <View style={styles.overlay}>
 
-        {/* Tappable dim area — tap outside sheet to close */}
+        {/* Tappable dim area — tap outside the sheet to dismiss */}
         <TouchableOpacity
           style={StyleSheet.absoluteFill}
           activeOpacity={1}
           onPress={handleClose}
         />
 
-        {/* KeyboardAvoidingView wraps ONLY the sheet, not the whole screen */}
+        {/* KeyboardAvoidingView wraps only the sheet content */}
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
           <View style={styles.sheet}>
 
-            {/* ── Header ── */}
+            {/* Header */}
             <View style={styles.header}>
               <Text style={styles.title}>
                 {editingUser ? 'Edit User' : 'Add New User'}
@@ -118,11 +122,11 @@ const UserForm = ({ visible, onClose, onSubmit, editingUser }) => {
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
-              {/* ── Full Name ── */}
+              {/* Full Name */}
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>Full Name</Text>
                 <TextInput
-                  style={[styles.input, errors.name && styles.inputError]}
+                  style={[styles.input, errors.name ? styles.inputError : null]}
                   value={form.name}
                   onChangeText={(v) => handleChange('name', v)}
                   placeholder="e.g. Jane Doe"
@@ -133,11 +137,11 @@ const UserForm = ({ visible, onClose, onSubmit, editingUser }) => {
                 {errors.name ? <Text style={styles.errorText}>{errors.name}</Text> : null}
               </View>
 
-              {/* ── Role / Title ── */}
+              {/* Role / Title */}
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>Role / Title</Text>
                 <TextInput
-                  style={[styles.input, errors.role && styles.inputError]}
+                  style={[styles.input, errors.role ? styles.inputError : null]}
                   value={form.role}
                   onChangeText={(v) => handleChange('role', v)}
                   placeholder="e.g. Frontend Developer"
@@ -148,11 +152,11 @@ const UserForm = ({ visible, onClose, onSubmit, editingUser }) => {
                 {errors.role ? <Text style={styles.errorText}>{errors.role}</Text> : null}
               </View>
 
-              {/* ── Email Address ── */}
+              {/* Email Address */}
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>Email Address</Text>
                 <TextInput
-                  style={[styles.input, errors.email && styles.inputError]}
+                  style={[styles.input, errors.email ? styles.inputError : null]}
                   value={form.email}
                   onChangeText={(v) => handleChange('email', v)}
                   placeholder="e.g. jane@company.com"
@@ -165,11 +169,11 @@ const UserForm = ({ visible, onClose, onSubmit, editingUser }) => {
                 {errors.email ? <Text style={styles.errorText}>{errors.email}</Text> : null}
               </View>
 
-              {/* ── Phone Number ── */}
+              {/* Phone Number */}
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>Phone Number</Text>
                 <TextInput
-                  style={[styles.input, errors.phone && styles.inputError]}
+                  style={[styles.input, errors.phone ? styles.inputError : null]}
                   value={form.phone}
                   onChangeText={(v) => handleChange('phone', v)}
                   placeholder="e.g. +1 (555) 123-4567"
@@ -180,14 +184,14 @@ const UserForm = ({ visible, onClose, onSubmit, editingUser }) => {
                 {errors.phone ? <Text style={styles.errorText}>{errors.phone}</Text> : null}
               </View>
 
-              {/* ── Submit ── */}
+              {/* Submit */}
               <TouchableOpacity style={styles.submitBtn} onPress={handleSubmit}>
                 <Text style={styles.submitBtnText}>
                   {editingUser ? 'Save Changes' : 'Add User'}
                 </Text>
               </TouchableOpacity>
 
-              {/* ── Cancel ── */}
+              {/* Cancel */}
               <TouchableOpacity style={styles.cancelBtn} onPress={handleClose}>
                 <Text style={styles.cancelBtnText}>Cancel</Text>
               </TouchableOpacity>
@@ -201,13 +205,11 @@ const UserForm = ({ visible, onClose, onSubmit, editingUser }) => {
 };
 
 const styles = StyleSheet.create({
-  // Full-screen dim overlay — plain View so it always fills the screen on Android
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'flex-end',
   },
-  // White bottom sheet
   sheet: {
     backgroundColor: '#FFFFFF',
     borderTopLeftRadius: 24,
